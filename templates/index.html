@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 AI Chat Bot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="light-theme">
+    <div class="container">
+        <header class="chat-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>🤖 AI Chat Bot</h1>
+                    <div class="persona-info">
+                        <span id="current-persona-emoji">🤖</span>
+                        <span id="current-persona-name">AI Assistant</span>
+                        <div class="status-indicator">
+                            <span class="status-dot"></span>
+                            <span class="status-text">Online</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <button id="persona-button" class="control-button" title="Switch AI Persona">
+                        <i class="fas fa-theater-masks"></i>
+                    </button>
+                    <button id="search-button" class="control-button" title="Search History">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <button id="export-button" class="control-button" title="Export Chat">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button id="theme-toggle" class="control-button" title="Toggle Theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <select id="provider-select" class="provider-select">
+                        <option value="gemini">Gemini</option>
+                    </select>
+                    <button id="clear-button" class="control-button clear-button" title="Clear Chat">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Persona Selection Panel -->
+        <div id="persona-panel" class="persona-panel hidden">
+            <div class="persona-header">
+                <h3>🎭 Choose Your AI Assistant</h3>
+                <button id="close-persona" class="close-persona">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <!-- Built-in Personas -->
+            <div class="personas-section">
+                <h4>Built-in Personas</h4>
+                <div class="persona-grid" id="persona-grid">
+                    <!-- Built-in personas will be loaded here -->
+                </div>
+            </div>
+            
+            <!-- Custom Personas Section -->
+            <div class="personas-section">
+                <div class="custom-personas-header">
+                    <h4>Your Custom Personas</h4>
+                    <button id="create-persona-button" class="create-persona-button" title="Create New Persona">
+                        <i class="fas fa-plus"></i> Create New
+                    </button>
+                </div>
+                <div class="custom-persona-grid" id="custom-persona-grid">
+                    <!-- Custom personas will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Custom Persona Modal -->
+        <div id="custom-persona-modal" class="modal hidden">
+            <div class="modal-content custom-persona-modal">
+                <div class="modal-header">
+                    <h3>✨ Create Custom Persona</h3>
+                    <button id="close-custom-persona" class="close-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="custom-persona-form">
+                        <div class="form-group">
+                            <label for="persona-id">Persona ID:</label>
+                            <input type="text" id="persona-id" placeholder="e.g., my_therapist" required>
+                            <small>Unique identifier (letters, numbers, underscores only)</small>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group half">
+                                <label for="persona-name">Name:</label>
+                                <input type="text" id="persona-name" placeholder="e.g., Dr. Mindful" required>
+                            </div>
+                            <div class="form-group half">
+                                <label for="persona-emoji">Emoji:</label>
+                                <input type="text" id="persona-emoji" placeholder="🧠" value="🎭" maxlength="2">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="persona-description">Description:</label>
+                            <textarea id="persona-description" placeholder="Brief description of what this persona does..." required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="persona-system-prompt">System Prompt:</label>
+                            <textarea id="persona-system-prompt" placeholder="You are [persona name], a [role/expertise]. Your personality is [traits]. When responding, you should [specific instructions]..." required rows="6"></textarea>
+                            <small>This defines how the AI will behave and respond as this persona</small>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="button" id="cancel-custom-persona" class="btn-secondary">Cancel</button>
+                            <button type="submit" class="btn-primary">
+                                <i class="fas fa-wand-magic-sparkles"></i> Create Persona
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Panel -->
+        <div id="search-panel" class="search-panel hidden">
+            <div class="search-content">
+                <input type="text" id="search-input" placeholder="Search conversations..." class="search-input">
+                <button id="close-search" class="close-search">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="search-results" class="search-results"></div>
+        </div>
+
+        <div class="chat-container" id="chat-container">
+            <!-- Messages will be added here dynamically -->
+        </div>
+
+        <!-- Typing Indicator -->
+        <div id="typing-indicator" class="typing-indicator hidden">
+            <div class="typing-animation">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+            <span class="typing-text">AI is typing...</span>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <textarea 
+                    id="message-input" 
+                    class="message-input" 
+                    placeholder="Type your message here..."
+                    rows="1"
+                ></textarea>
+                <div class="character-counter" id="character-counter">
+                    <span id="char-count">0</span> characters
+                </div>
+                <div class="input-suggestions" id="input-suggestions">
+                    <!-- Quick suggestion buttons will appear here -->
+                </div>
+            </div>
+            <button id="send-button" class="send-button">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="export-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Export Conversation</h3>
+                <button id="close-modal" class="close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="export-options">
+                    <button id="export-txt" class="export-btn">
+                        <i class="fas fa-file-alt"></i>
+                        Export as Text
+                    </button>
+                    <button id="export-json" class="export-btn">
+                        <i class="fas fa-file-code"></i>
+                        Export as JSON
+                    </button>
+                    <button id="export-html" class="export-btn">
+                        <i class="fas fa-file-code"></i>
+                        Export as HTML
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
